@@ -2,6 +2,7 @@
 
 import csv
 from pathlib import Path
+from statistics import median
 
 
 def validate_csv(path: str | Path) -> None:
@@ -43,3 +44,55 @@ def validate_csv(path: str | Path) -> None:
         raise FileNotFoundError(f"{path}: CSV dosyası bulunamadı.") from error
     except UnicodeDecodeError as error:
         raise ValueError(f"{path}: CSV dosyası geçerli UTF-8 içermiyor.") from error
+
+def analyze_csv_quality(path: str | Path) -> dict:
+    validate_csv(path)
+
+    total_records = 0 
+    empty_feedback_count = 0 
+    duplicate_count = 0
+    seen_feedback = set()
+    lengths = []
+
+
+    with Path(path).open(encoding= "utf-8-sig", newline= "") as source:
+        reader = csv.DictReader(source, delimiter = ",", strict = True)
+        
+        for row in reader:
+            total_records += 1
+            feedback = row["feedback_text"].strip()
+            if feedback == "":
+                empty_feedback_count += 1
+
+            else:
+                if feedback in seen_feedback:
+                    duplicate_count += 1
+
+                else:
+                    seen_feedback.add(feedback)   
+
+                lengths.append(len(feedback))   
+
+
+    if not lengths == []:
+        min_length = min(lengths)
+        max_length = max(lengths)
+        median_length = median(lengths)
+
+    else:
+        min_length = None
+        max_length = None 
+        median_length = None
+    
+                  
+
+    return {
+        "total_records": total_records,
+        "empty_feedback_count": empty_feedback_count,
+        "duplicate_count": duplicate_count,
+        "min_length": min_length,
+        "max_length": max_length,
+        "median_length": median_length,
+
+
+    }
