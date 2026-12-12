@@ -10,11 +10,12 @@ requires-python = ">=3.12,<3.13"
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest"]
+audit = ["pandas", "pyarrow"]
+dev = ["pytest", "pandas", "pyarrow"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = [".", "src"]

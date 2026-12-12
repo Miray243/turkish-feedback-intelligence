@@ -34,3 +34,6 @@ models/
 Thumbs.db
 # Python package build metadata
 *.egg-info/
+
+# Local sample data
+sample_feedback.csv
