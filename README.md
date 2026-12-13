@@ -14,7 +14,7 @@ Retrieval, konu sınıflandırması ve kaynaklı LLM özetleme ikinci aşamaya e
 
 ## Mevcut durum
 
-CSV şema doğrulaması, eğitim verisi kalite analizi, bölümler arası veri sızıntısı denetimi ve veri hazırlama pipeline'ı tamamlandı. Sonraki aşama **TF-IDF + Logistic Regression baseline** geliştirmek. Model seçimi için **novel-text validation Macro-F1** kullanılacak.
+CSV şema doğrulaması, veri kalitesi analizi, bölümler arası sızıntı denetimi ve veri hazırlama tamamlandı. DummyClassifier çoğunluk sınıfı referansı full ve novel-text validation üzerinde doğrulandı. Sonraki aşama **TF-IDF + Logistic Regression baseline** geliştirmek. Model seçimi için **novel-text validation Macro-F1** kullanılacak. [Referans deney sonuçları](docs/baseline_results.md)
 
 ## Kurulum ve test
 
@@ -34,6 +34,7 @@ TurkReviews `sample` dosyalarını [yerel veri envanterindeki](docs/datasets.md#
 ```powershell
 .\.venv\Scripts\python.exe scripts/audit_dataset.py
 .\.venv\Scripts\python.exe scripts/prepare_dataset.py
+.\.venv\Scripts\python.exe scripts/train_baseline.py
 ```
 
 Hazırlama betiği `data/processed/` altında şu yerel dosyaları üretir:
