@@ -14,11 +14,24 @@ Retrieval, konu sınıflandırması ve kaynaklı LLM özetleme ikinci aşamaya e
 
 ## Mevcut durum
 
-CSV şema doğrulaması, veri kalitesi analizi, bölümler arası sızıntı denetimi ve veri hazırlama tamamlandı. DummyClassifier çoğunluk sınıfı referansı full ve novel-text validation üzerinde doğrulandı. Sonraki aşama **TF-IDF + Logistic Regression baseline** geliştirmek. Model seçimi için **novel-text validation Macro-F1** kullanılacak. [Referans deney sonuçları](docs/baseline_results.md)
+CSV şema doğrulaması, veri kalitesi analizi, bölümler arası sızıntı denetimi ve veri hazırlama tamamlandı. DummyClassifier ve TF-IDF + Logistic Regression karşılaştırması tamamlandı. Sonraki modelleme aşaması Transformer karşılaştırması. Model seçimi ölçütü **novel-text validation Macro-F1**.
+
+| Model | Bölüm | Kayıt | Accuracy | Macro-F1 |
+|---|---|---:|---:|---:|
+| DummyClassifier | Full validation | 5.000 | 0.4 | 0.19047619047619047 |
+| DummyClassifier | Novel-text validation | 4.684 | 0.41588385994876176 | 0.1958182549256132 |
+| TF-IDF + Logistic Regression | Full validation | 5.000 | 0.7196 | 0.6368972893043722 |
+| TF-IDF + Logistic Regression | Novel-text validation | 4.684 | 0.715200683176772 | 0.6324526757727194 |
+
+Logistic Regression, novel-text validation Macro-F1'de DummyClassifier'ın **43,66 yüzde puan** üzerinde. Neutral recall full validation'da %25,30, novel-text validation'da %24,84. Bu düşük recall'ın nedenleri henüz doğrulanmadı. Bunlar validation sonuçlarıdır. Nihai test değerlendirmesi henüz yapılmadı.
+
+Pipeline, TF-IDF ve sınıflandırıcıyı yalnızca train üzerinde fit eder. Validation metinleri eğitilmiş TF-IDF ile dönüştürülür. Hiperparametreler ve iki confusion matrix deney belgesinde yer alır. [Baseline deney sonuçları](docs/baseline_results.md)
 
 ## Kurulum ve test
 
 Depo kökünde Python 3.12 ile bir sanal ortam oluştur ve projeyi geliştirme bağımlılıklarıyla kur. PowerShell komutları aşağıda yer alıyor.
+
+Baseline doğrulamasında 44 otomatik test geçti.
 
 ```powershell
 py -3.12 -m venv .venv
@@ -35,6 +48,7 @@ TurkReviews `sample` dosyalarını [yerel veri envanterindeki](docs/datasets.md#
 .\.venv\Scripts\python.exe scripts/audit_dataset.py
 .\.venv\Scripts\python.exe scripts/prepare_dataset.py
 .\.venv\Scripts\python.exe scripts/train_baseline.py
+.\.venv\Scripts\python.exe scripts/train_logistic_regression.py
 ```
 
 Hazırlama betiği `data/processed/` altında şu yerel dosyaları üretir:
