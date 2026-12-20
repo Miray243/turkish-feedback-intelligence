@@ -2,11 +2,22 @@
 
 from pathlib import Path
 
+from pprint import pprint
+
 import pandas as pd
-from sklearn.metrics import confusion_matrix
 
 from turkish_feedback.baseline import evaluate_predictions
 from turkish_feedback.data_preparation import SENTIMENTS
+from turkish_feedback.evaluation import (
+    classification_metrics,
+    confidence_summary,
+    error_counts,
+    error_group,
+    incorrect_rows,
+    mean_confidence,
+    prediction_rows,
+    sentiment_confusion_matrix,
+)
 from turkish_feedback.linear_model import train_linear_model
 
 
@@ -32,7 +43,23 @@ def main() -> None:
         predictions = pipeline.predict(validation["feedback_text"]).tolist()
         print(f"{name} validation metrics:", evaluate_predictions(labels, predictions))
         print(f"{name} validation confusion matrix:")
-        print(confusion_matrix(labels, predictions, labels=SENTIMENTS))
+        print(sentiment_confusion_matrix(labels, predictions))
+        print(f"{name} validation classification report:")
+        pprint(classification_metrics(labels, predictions), sort_dicts=False)
+
+        if name == "novel":
+            rows = prediction_rows(
+                labels, predictions, pipeline.predict_proba(validation["feedback_text"])
+            )
+            errors = incorrect_rows(rows)
+            print("Novel total:", len(rows))
+            print("Novel correct:", len(rows) - len(errors))
+            print("Novel incorrect:", len(errors))
+            print("Novel error counts:", error_counts(errors).to_dict())
+            print("Novel mean confidence:", confidence_summary(rows))
+            for predicted in ("negative", "positive"):
+                group = error_group(errors, "neutral", predicted)
+                print(f"Neutral -> {predicted} mean confidence:", mean_confidence(group))
 
 
 if __name__ == "__main__":

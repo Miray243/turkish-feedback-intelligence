@@ -14,7 +14,7 @@ Retrieval, konu sınıflandırması ve kaynaklı LLM özetleme ikinci aşamaya e
 
 ## Mevcut durum
 
-CSV şema doğrulaması, veri kalitesi analizi, bölümler arası sızıntı denetimi ve veri hazırlama tamamlandı. DummyClassifier ve TF-IDF + Logistic Regression karşılaştırması tamamlandı. Sonraki modelleme aşaması Transformer karşılaştırması. Model seçimi ölçütü **novel-text validation Macro-F1**.
+CSV şema doğrulaması, veri kalitesi analizi, bölümler arası sızıntı denetimi ve veri hazırlama tamamlandı. DummyClassifier ve TF-IDF + Logistic Regression karşılaştırması, sınıf bazında değerlendirme ve keşifsel hata analizi tamamlandı. Sonraki modelleme aşaması Transformer karşılaştırması. Model seçimi ölçütü **novel-text validation Macro-F1**.
 
 | Model | Bölüm | Kayıt | Accuracy | Macro-F1 |
 |---|---|---:|---:|---:|
@@ -27,11 +27,57 @@ Logistic Regression, novel-text validation Macro-F1'de DummyClassifier'ın **43,
 
 Pipeline, TF-IDF ve sınıflandırıcıyı yalnızca train üzerinde fit eder. Validation metinleri eğitilmiş TF-IDF ile dönüştürülür. Hiperparametreler ve iki confusion matrix deney belgesinde yer alır. [Baseline deney sonuçları](docs/baseline_results.md)
 
+### Logistic Regression sınıf metrikleri
+
+| Bölüm | Sınıf | Precision | Recall | F1-score | Support |
+|---|---|---:|---:|---:|---:|
+| Full validation | negative | 0.7207 | 0.8410 | 0.7762 | 2.000 |
+| Full validation | neutral | 0.4592 | 0.2530 | 0.3262 | 1.000 |
+| Full validation | positive | 0.7863 | 0.8315 | 0.8083 | 2.000 |
+| Novel validation | negative | 0.7206 | 0.8460 | 0.7783 | 1.948 |
+| Novel validation | neutral | 0.4516 | 0.2484 | 0.3205 | 938 |
+| Novel validation | positive | 0.7810 | 0.8170 | 0.7986 | 1.798 |
+
+### Novel validation hata ve confidence özeti
+
+| Gerçek → Tahmin | Kayıt |
+|---|---:|
+| Negative → Neutral | 158 |
+| Negative → Positive | 142 |
+| Neutral → Negative | 435 |
+| Neutral → Positive | 270 |
+| Positive → Negative | 204 |
+| Positive → Neutral | 125 |
+
+| Grup | Kayıt | Ortalama confidence |
+|---|---:|---:|
+| Doğru tahminler | 3.350 | 0.744249 |
+| Yanlış tahminler | 1.334 | 0.578939 |
+| Neutral → Negative | 435 | 0.616104 |
+| Neutral → Positive | 270 | 0.621785 |
+
+Confidence, her kayıt için modelin verdiği en yüksek sınıf olasılığıdır. Olasılıkların kalibrasyonu henüz ölçülmedi. Yüksek confidence doğru tahmini garanti etmez.
+
+### Manuel keşifsel hata analizi
+
+`random_state=42` ile Neutral → Negative ve Neutral → Positive gruplarından beşer kayıt incelendi.
+
+| Olası hata nedeni | Kayıt |
+|---|---:|
+| Possible label mismatch | 4 |
+| Mixed sentiment | 3 |
+| Context / negation | 2 |
+| Ambiguous | 1 |
+
+Kategoriler, manuel incelemede belirlenen öznel ve olası açıklamalardır. Yalnızca hatalı tahminlerden seçilen bu 10 kayıt üzerinden tüm veri kümesi için genelleme yapılamaz.
+
+`evaluation.py` model nesnesi yerine gerçek etiketleri, tahminleri ve confidence analizi için sınıf olasılıklarını alır. Böylece sınıf metrikleri, confusion matrix ve hata özetleri farklı modellerle aynı değerlendirme akışı üzerinden hesaplanabilir. Hazırlanmış train ve validation dosyalarıyla deneyi depo kökünden `python scripts/train_logistic_regression.py` komutuyla çalıştır.
+
 ## Kurulum ve test
 
 Depo kökünde Python 3.12 ile bir sanal ortam oluştur ve projeyi geliştirme bağımlılıklarıyla kur. PowerShell komutları aşağıda yer alıyor.
 
-Baseline doğrulamasında 44 otomatik test geçti.
+Model değerlendirme doğrulamasında 53 otomatik test geçti.
 
 ```powershell
 py -3.12 -m venv .venv
