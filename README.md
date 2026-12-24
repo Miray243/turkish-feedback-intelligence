@@ -14,7 +14,7 @@ Retrieval, konu sınıflandırması ve kaynaklı LLM özetleme ikinci aşamaya e
 
 ## Mevcut durum
 
-CSV şema doğrulaması, veri kalitesi analizi, bölümler arası sızıntı denetimi ve veri hazırlama tamamlandı. DummyClassifier ve TF-IDF + Logistic Regression karşılaştırması, sınıf bazında değerlendirme ve keşifsel hata analizi tamamlandı. Sonraki modelleme aşaması Transformer karşılaştırması. Model seçimi ölçütü **novel-text validation Macro-F1**.
+Veri hazırlama, sızıntı denetimi, DummyClassifier ve TF-IDF + Logistic Regression karşılaştırması ile keşifsel hata analizi tamamlandı. Türkçe DistilBERT için 38.049 eğitim kaydında etiket eşlemesi ve toplu tokenizasyon doğrulandı. İlk deney için `max_length=128` seçildi. Sıradaki adım, eğitim sırasında bir batch'in 4 GB GPU belleğine sığıp sığmadığını doğrulamak. Model seçimi ölçütü **novel-text validation Macro-F1**. [Transformer hazırlık sonuçları](docs/transformer_preparation.md)
 
 | Model | Bölüm | Kayıt | Accuracy | Macro-F1 |
 |---|---|---:|---:|---:|
