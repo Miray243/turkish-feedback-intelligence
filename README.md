@@ -14,7 +14,7 @@ Retrieval, konu sınıflandırması ve kaynaklı LLM özetleme ikinci aşamaya e
 
 ## Mevcut durum
 
-Veri hazırlama, sızıntı denetimi, DummyClassifier ve TF-IDF + Logistic Regression karşılaştırması ile keşifsel hata analizi tamamlandı. Türkçe DistilBERT için 38.049 eğitim kaydında etiket eşlemesi ve toplu tokenizasyon doğrulandı. İlk deney için `max_length=128` seçildi. Sıradaki adım, eğitim sırasında bir batch'in 4 GB GPU belleğine sığıp sığmadığını doğrulamak. Model seçimi ölçütü **novel-text validation Macro-F1**. [Transformer hazırlık sonuçları](docs/transformer_preparation.md)
+Veri hazırlama, sızıntı denetimi, DummyClassifier ve TF-IDF + Logistic Regression karşılaştırması ile keşifsel hata analizi tamamlandı. Türkçe DistilBERT için 38.049 eğitim kaydında etiket eşlemesi ve toplu tokenizasyon doğrulandı. RTX 3050 Ti Laptop GPU (4 GB) üzerinde 128 token uzunluğunda 16 kayıtla iki optimizer adımı başarıyla tamamlandı. Bu kısa deneme GPU kapasitesini sınadı. Tam eğitim ve nihai test değerlendirmesi henüz yapılmadı. Model seçimi ölçütü **novel-text validation Macro-F1**. [Transformer hazırlığı ve GPU ölçümleri](docs/transformer_preparation.md)
 
 | Model | Bölüm | Kayıt | Accuracy | Macro-F1 |
 |---|---|---:|---:|---:|
@@ -77,13 +77,22 @@ Kategoriler, manuel incelemede belirlenen öznel ve olası açıklamalardır. Ya
 
 Depo kökünde Python 3.12 ile bir sanal ortam oluştur ve projeyi geliştirme bağımlılıklarıyla kur. PowerShell komutları aşağıda yer alıyor.
 
-Model değerlendirme doğrulamasında 53 otomatik test geçti.
-
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 .\.venv\Scripts\pytest.exe
 .\.venv\Scripts\python.exe -m pytest
+```
+
+56 otomatik test geçti. Sentetik testler GPU ve internet bağlantısı gerektirmez.
+
+### DistilBERTurk GPU kapasite denemesi
+
+CUDA destekli PyTorch kurulu ortamda isteğe bağlı bağımlılıkları yükle ve hazırlanmış train dosyasıyla aşağıdaki komutları çalıştır. Model ve tokenizer ilk kullanımda Hugging Face önbelleğine alınır.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".[transformer]"
+.\.venv\Scripts\python.exe scripts/smoke_test_transformer.py
 ```
 
 ## Veri denetimi ve hazırlama
