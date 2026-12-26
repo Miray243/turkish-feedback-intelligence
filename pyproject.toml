@@ -12,7 +12,7 @@ dependencies = []
 [project.optional-dependencies]
 audit = ["pandas", "pyarrow"]
 baseline = ["pandas", "pyarrow", "scikit-learn"]
-transformer = ["pandas", "pyarrow", "datasets", "transformers"]
+transformer = ["pandas", "pyarrow", "datasets", "transformers", "accelerate", "scikit-learn"]
 dev = ["pytest", "pandas", "pyarrow", "scikit-learn"]
 
 [tool.setuptools.packages.find]

@@ -42,4 +42,36 @@ The GPU loop reuses the first 16 sequences of length 128 after truncation and be
 
 Peak counters were reset immediately before the optimizer loop. Allocated memory covers live tensors. Reserved memory includes memory held by the PyTorch caching allocator. Both are reported in MiB (bytes divided by 1,048,576).
 
-This short run verifies that two updates fit on the target GPU under these conditions. Full training stability, model quality and final test performance remain unverified. Model selection will use novel-text validation Macro-F1 under the [baseline evaluation protocol](baseline_results.md).
+This short run verifies that two updates fit on the target GPU under these conditions.
+
+## One-epoch pilot
+
+Run `python scripts/train_transformer.py --mode pilot` with the model and tokenizer already cached locally. The script uses offline mode. The optional `transformer` extra includes Accelerate for Trainer and scikit-learn for the shared sentiment metrics. CUDA-enabled PyTorch is a separate prerequisite.
+
+The script reads only prepared train and novel-text validation. The preflight check found zero shared product IDs, source/review ID pairs, normalized texts or non-missing duplicate group IDs across those two splits. Seed 42 selects rows without replacement within each split. In negative, neutral, positive order the pilot uses 22/21/21 training rows and 16/16/16 validation rows. Sampling precedes tokenization. Each batch uses dynamic padding up to 128 tokens.
+
+Both modes use FP16, seed 42, AdamW with learning rate 2e-5, `foreach=False` and `fused=False`, and a batch size of four. Four micro-batches contribute to each update on one GPU. Trainer evaluates and saves after each epoch and loads the highest novel-text validation Macro-F1 checkpoint. Each run creates a unique directory under `artifacts/transformer/pilot/` or `artifacts/transformer/full/`. The mode is required. The full configuration specifies three epochs.
+
+### Gradient accumulation correction
+
+In Transformers 5.27.1, Trainer inferred that DistilBERT handled accumulation normalization because its forward method accepted extra keyword arguments. The classification head computed mean cross-entropy per micro-batch and ignored `num_items_in_batch`. Trainer therefore summed four micro-batch means for both backpropagation and reporting. With four equal micro-batches, the original gradients before clipping were four times the single-batch reference in a synthetic FP32 check.
+
+The script sets `trainer.model_accepts_loss_kwargs = False` for this classifier. Trainer divides each loss by the actual number of micro-batches in the current group before backward and logging. This also covers a short final group. With 38,049 rows on one GPU, 2,378 groups of 16 leave one row. Its single micro-batch has divisor 1. If a group mixes different micro-batch sizes, averaging micro-batch means can give unequal weight to individual rows.
+
+The CPU regression test compares each parameter's gradient element by element with a single-batch reference for 16 rows and final groups of one and eight rows. Dropout, clipping and parameter changes are disabled for the comparison. Both pilots used the same seed, sampling recipe and hyperparameters. The historical column preserves the original logged values. The corrected column comes from a separate run.
+
+| Pilot observation on RTX 3050 Ti Laptop GPU | Historical (`run-od5km2p8`) | Corrected (`run-lylmmuvv`) |
+|---|---:|---:|
+| Epochs completed | 1 | 1 |
+| Actual AdamW steps with classifier weight changes | 4/4 | 4/4 |
+| Trainer-reported training loss | 4.402710 | 1.100677 |
+| Validation loss | 1.102478 | 1.102458 |
+| Validation accuracy | 0.291667 | 0.291667 |
+| Validation Macro-F1 | 0.244444 | 0.244444 |
+| Trainer runtime including epoch evaluation and saving | 2.7182 s | 2.406 s |
+| Peak allocated / reserved GPU memory during training | 1250.27 / 1362 MiB | 1250.27 / 1362 MiB |
+| Matching class predictions after local checkpoint reload | 48/48 | 48/48 |
+
+An AdamW post-step hook compared finite classifier weights with the preceding snapshot after each actual optimizer call. This catches FP16 steps skipped by the gradient scaler. The script loaded a fresh model from `checkpoint-4` and compared its predictions with the selected model in evaluation mode. Peak memory excludes this separate reload check.
+
+The pilot verifies training, evaluation and checkpoint handling on a small balanced sample. Its metrics are diagnostic only. One checkpoint cannot establish how selection behaves across multiple epochs. Full training and final test evaluation are pending. Model selection will use novel-text validation Macro-F1 under the [baseline evaluation protocol](baseline_results.md).

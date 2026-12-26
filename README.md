@@ -84,7 +84,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-56 otomatik test geçti. Sentetik testler GPU ve internet bağlantısı gerektirmez.
+Sentetik testler GPU ve internet bağlantısı gerektirmez. Gradyan karşılaştırması için PyTorch ve `transformer` grubundaki bağımlılıklar gerekir.
 
 ### DistilBERTurk GPU kapasite denemesi
 
@@ -94,6 +94,18 @@ CUDA destekli PyTorch kurulu ortamda isteğe bağlı bağımlılıkları yükle 
 .\.venv\Scripts\python.exe -m pip install -e ".[transformer]"
 .\.venv\Scripts\python.exe scripts/smoke_test_transformer.py
 ```
+
+### DistilBERTurk pilot eğitimi
+
+İlk pilotta Trainer dört mikro batch'in ortalama loss değerlerini toplayarak hem raporlanan loss'u hem de gradyanları dört kat ölçekledi. Normalizasyon düzeltildikten sonra aynı 64 train ve 48 novel validation kaydıyla tek epoch tekrarlandı. Eğitim loss'u ilk çalıştırmada 4,402710, yeni çalıştırmada 1,100677 olarak ölçüldü. Her iki pilotta da dört AdamW güncellemesi gerçekleşti ve checkpoint yeniden yüklenince 48 tahminin tamamı doğrulandı. Tam eğitim ve nihai değerlendirme bekliyor. [Gradyan kontrolü ve pilot karşılaştırması](docs/transformer_preparation.md#gradient-accumulation-correction)
+
+CUDA destekli PyTorch, `transformer` grubundaki paketler ve yerel Hugging Face önbelleğindeki model ile tokenizer gereklidir. Depo kökünden pilotu çalıştırmak için aşağıdaki komutu kullan.
+
+```powershell
+.\.venv\Scripts\python.exe scripts/train_transformer.py --mode pilot
+```
+
+Her çalıştırma `artifacts/transformer/pilot/` altında ayrı bir dizin oluşturur. [Pilot ölçümleri ve doğrulama yöntemi](docs/transformer_preparation.md#one-epoch-pilot)
 
 ## Veri denetimi ve hazırlama
 

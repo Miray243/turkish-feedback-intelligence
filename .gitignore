@@ -23,6 +23,7 @@ htmlcov/
 data/raw/
 data/processed/
 models/
+artifacts/
 *.pt
 *.pth
 *.safetensors
