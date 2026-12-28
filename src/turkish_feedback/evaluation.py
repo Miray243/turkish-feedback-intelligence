@@ -27,6 +27,23 @@ def evaluate_predictions(
     }
 
 
+def paired_error_counts(labels, first, second) -> dict[str, int]:
+    """Compare two prediction sequences by position against shared labels."""
+    _check_lengths(labels, first)
+    _check_lengths(labels, second)
+    counts = {"both_correct": 0, "both_wrong": 0, "first_only": 0, "second_only": 0}
+    for actual, left, right in zip(labels, first, second, strict=True):
+        if left == actual and right == actual:
+            counts["both_correct"] += 1
+        elif left == actual:
+            counts["first_only"] += 1
+        elif right == actual:
+            counts["second_only"] += 1
+        else:
+            counts["both_wrong"] += 1
+    return counts
+
+
 def classification_metrics(labels, predictions) -> dict:
     """Return per-class metrics and macro and weighted averages."""
     _check_lengths(labels, predictions)

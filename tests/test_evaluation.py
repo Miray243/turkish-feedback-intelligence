@@ -8,10 +8,24 @@ from turkish_feedback.evaluation import (
     error_counts,
     evaluate_predictions,
     incorrect_rows,
+    paired_error_counts,
     prediction_rows,
     sample_errors,
     sentiment_confusion_matrix,
 )
+
+
+def test_paired_counts_compare_each_row_by_position():
+    labels = pd.Series(["negative", "neutral", "positive", "neutral"], index=[9, 6, 7, 1])
+    first = ["negative", "positive", "positive", "negative"]
+    second = ["negative", "negative", "neutral", "neutral"]
+    counts = paired_error_counts(labels, first, second)
+    assert counts == {"both_correct": 1, "both_wrong": 1, "first_only": 1, "second_only": 1}
+    assert sum(counts.values()) == len(labels)
+    with pytest.raises(ValueError, match="same number"):
+        paired_error_counts(labels, first[:-1], second)
+    with pytest.raises(ValueError, match="same number"):
+        paired_error_counts(labels, first, second[:-1])
 
 
 def test_classification_metrics_and_matrix_keep_fixed_class_order():

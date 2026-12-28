@@ -74,4 +74,44 @@ The CPU regression test compares each parameter's gradient element by element wi
 
 An AdamW post-step hook compared finite classifier weights with the preceding snapshot after each actual optimizer call. This catches FP16 steps skipped by the gradient scaler. The script loaded a fresh model from `checkpoint-4` and compared its predictions with the selected model in evaluation mode. Peak memory excludes this separate reload check.
 
-The pilot verifies training, evaluation and checkpoint handling on a small balanced sample. Its metrics are diagnostic only. One checkpoint cannot establish how selection behaves across multiple epochs. Full training and final test evaluation are pending. Model selection will use novel-text validation Macro-F1 under the [baseline evaluation protocol](baseline_results.md).
+The pilot verifies training, evaluation and checkpoint handling on a small balanced sample. Its metrics are diagnostic only.
+
+## Novel validation results
+
+The final Trainer state in `run-vs3p8nd2/checkpoint-7137` records three epochs. Epoch 2 had the highest novel-text validation Macro-F1 under the [baseline evaluation protocol](baseline_results.md). Trainer selected `checkpoint-4758`. Epoch 1 had the lowest validation loss.
+
+| Epoch | Step | Validation loss | Accuracy | Macro-F1 |
+|---|---:|---:|---:|---:|
+| 1 | 2379 | 0.663191 | 0.723527 | 0.638926 |
+| **2** | **4758** | 0.665552 | 0.728651 | 0.672512 |
+| 3 | 7137 | 0.681042 | 0.728437 | 0.671080 |
+
+Run `python scripts/evaluate_transformer.py --checkpoint artifacts/transformer/full/run-vs3p8nd2/checkpoint-4758` from the repository root. The script loads the local tokenizer and classifier in evaluation mode, uses dynamic padding with a 128-token limit and batches of four, and fits the TF-IDF and Logistic Regression pipeline on prepared train only. Both models receive the same ordered 4,684 novel validation rows. The final test split remains reserved.
+
+| Model | Accuracy | Macro-F1 |
+|---|---:|---:|
+| Logistic Regression | 0.715200683176772 | 0.6324526757727194 |
+| DistilBERT | 0.7286507258753202 | 0.6725122813171108 |
+
+| DistilBERT class | Precision | Recall | F1 | Support |
+|---|---:|---:|---:|---:|
+| negative | 0.7653 | 0.8270 | 0.7950 | 1948 |
+| neutral | 0.4308 | 0.3881 | 0.4083 | 938 |
+| positive | 0.8293 | 0.7998 | 0.8143 | 1798 |
+
+DistilBERT confusion matrix with actual labels on rows and predictions on columns:
+
+| Actual / predicted | negative | neutral | positive |
+|---|---:|---:|---:|
+| negative | 1611 | 250 | 87 |
+| neutral | 365 | 364 | 209 |
+| positive | 129 | 231 | 1438 |
+
+| Paired outcome | Rows |
+|---|---:|
+| Both correct | 3050 |
+| Both wrong | 971 |
+| Only DistilBERT correct | 363 |
+| Only Logistic Regression correct | 300 |
+
+Both wrong includes different incorrect predictions for the same row. The four counts match the exploratory evaluation. DistilBERT correctly classified 364 neutral rows versus 233 for Logistic Regression. Its mean maximum softmax probability was 0.760471. Calibration remains unmeasured.

@@ -14,7 +14,7 @@ Retrieval, konu sınıflandırması ve kaynaklı LLM özetleme ikinci aşamaya e
 
 ## Mevcut durum
 
-Veri hazırlama, sızıntı denetimi, DummyClassifier ve TF-IDF + Logistic Regression karşılaştırması ile keşifsel hata analizi tamamlandı. Türkçe DistilBERT için 38.049 eğitim kaydında etiket eşlemesi ve toplu tokenizasyon doğrulandı. RTX 3050 Ti Laptop GPU (4 GB) üzerinde 128 token uzunluğunda 16 kayıtla iki optimizer adımı başarıyla tamamlandı. Bu kısa deneme GPU kapasitesini sınadı. Tam eğitim ve nihai test değerlendirmesi henüz yapılmadı. Model seçimi ölçütü **novel-text validation Macro-F1**. [Transformer hazırlığı ve GPU ölçümleri](docs/transformer_preparation.md)
+Veri hazırlama, sızıntı denetimi, baseline karşılaştırması ve üç epoch'luk DistilBERT eğitimi tamamlandı. **Novel-text validation Macro-F1** ölçütüne göre ikinci epoch'taki `checkpoint-4758` seçildi. Aynı 4.684 kayıtta DistilBERT, Logistic Regression'dan 63 fazla doğru tahmin yaptı. [Eğitim geçmişi ve hata karşılaştırması](docs/transformer_preparation.md#novel-validation-results)
 
 | Model | Bölüm | Kayıt | Accuracy | Macro-F1 |
 |---|---|---:|---:|---:|
@@ -22,6 +22,7 @@ Veri hazırlama, sızıntı denetimi, DummyClassifier ve TF-IDF + Logistic Regre
 | DummyClassifier | Novel-text validation | 4.684 | 0.41588385994876176 | 0.1958182549256132 |
 | TF-IDF + Logistic Regression | Full validation | 5.000 | 0.7196 | 0.6368972893043722 |
 | TF-IDF + Logistic Regression | Novel-text validation | 4.684 | 0.715200683176772 | 0.6324526757727194 |
+| DistilBERT | Novel-text validation | 4.684 | 0.7286507258753202 | 0.6725122813171108 |
 
 Logistic Regression, novel-text validation Macro-F1'de DummyClassifier'ın **43,66 yüzde puan** üzerinde. Neutral recall full validation'da %25,30, novel-text validation'da %24,84. Bu düşük recall'ın nedenleri henüz doğrulanmadı. Bunlar validation sonuçlarıdır. Nihai test değerlendirmesi henüz yapılmadı.
 
@@ -84,7 +85,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-Sentetik testler GPU ve internet bağlantısı gerektirmez. Gradyan karşılaştırması için PyTorch ve `transformer` grubundaki bağımlılıklar gerekir.
+75 otomatik test geçti. Sentetik testler GPU ve internet bağlantısı gerektirmez. Gradyan karşılaştırması için PyTorch ve `transformer` grubundaki bağımlılıklar gerekir.
 
 ### DistilBERTurk GPU kapasite denemesi
 
@@ -95,9 +96,17 @@ CUDA destekli PyTorch kurulu ortamda isteğe bağlı bağımlılıkları yükle 
 .\.venv\Scripts\python.exe scripts/smoke_test_transformer.py
 ```
 
+### DistilBERT değerlendirmesi
+
+Yerel checkpoint dizinini aşağıdaki komuta argüman olarak ver. Betik Logistic Regression'ı hazırlanmış train üzerinde eğitir ve iki modeli aynı novel validation satırlarında karşılaştırır. Terminalde yalnızca toplu sonuçlar gösterilir.
+
+```powershell
+.\.venv\Scripts\python.exe scripts/evaluate_transformer.py --checkpoint artifacts/transformer/full/run-vs3p8nd2/checkpoint-4758
+```
+
 ### DistilBERTurk pilot eğitimi
 
-İlk pilotta Trainer dört mikro batch'in ortalama loss değerlerini toplayarak hem raporlanan loss'u hem de gradyanları dört kat ölçekledi. Normalizasyon düzeltildikten sonra aynı 64 train ve 48 novel validation kaydıyla tek epoch tekrarlandı. Eğitim loss'u ilk çalıştırmada 4,402710, yeni çalıştırmada 1,100677 olarak ölçüldü. Her iki pilotta da dört AdamW güncellemesi gerçekleşti ve checkpoint yeniden yüklenince 48 tahminin tamamı doğrulandı. Tam eğitim ve nihai değerlendirme bekliyor. [Gradyan kontrolü ve pilot karşılaştırması](docs/transformer_preparation.md#gradient-accumulation-correction)
+İlk pilotta Trainer dört mikro batch'in ortalama loss değerlerini toplayarak hem raporlanan loss'u hem de gradyanları dört kat ölçekledi. Normalizasyon düzeltildikten sonra aynı 64 train ve 48 novel validation kaydıyla tek epoch tekrarlandı. Eğitim loss'u ilk çalıştırmada 4,402710, yeni çalıştırmada 1,100677 olarak ölçüldü. Her iki pilotta da dört AdamW güncellemesi gerçekleşti ve checkpoint yeniden yüklenince 48 tahminin tamamı doğrulandı. [Gradyan kontrolü ve pilot karşılaştırması](docs/transformer_preparation.md#gradient-accumulation-correction)
 
 CUDA destekli PyTorch, `transformer` grubundaki paketler ve yerel Hugging Face önbelleğindeki model ile tokenizer gereklidir. Depo kökünden pilotu çalıştırmak için aşağıdaki komutu kullan.
 
